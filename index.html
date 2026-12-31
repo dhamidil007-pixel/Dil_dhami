@@ -59,7 +59,8 @@ function makeSocial() {
   const prompt = "You are a senior social media content strategist and copywriter. Create polished, ready-to-publish content. Platform: " + val("socialPlatform") + ". Content type: " + val("socialType") + ". Topic: " + topic + ". Tone: " + val("socialTone") + ". Language: " + val("socialLanguage") + ". Make it natural, original and audience-appropriate. Include a strong opening and a clear call to action when suitable. Add relevant hashtags only when appropriate. Do not invent facts, prices, dates or claims. Return only the finished content.";
   askGemini(prompt, "socialOut", "socialStatus");
 }
-\nlet chatHistory = [];
+
+let chatHistory = [];
 let chatBusy = false;
 function addChatBubble(role, message) {
   const wrap = document.createElement("div");
