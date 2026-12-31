@@ -36,6 +36,7 @@
     <div id="editPhotoPreview" style="min-height:170px;border:1px dashed #354568;border-radius:12px;display:grid;place-items:center;padding:12px;color:var(--muted);text-align:center">Your uploaded photo preview will appear here.</div>
     <div class="field"><label>WHAT SHOULD CHANGE?</label><select id="editPhotoPreset"><option value="">Choose a style (optional)</option><option value="Change only the background to a clean premium professional studio backdrop. Keep the person's clothing and face unchanged.">Professional studio background</option><option value="Change the outfit to a smart formal business suit with a white shirt. Keep the face and hairstyle unchanged.">Formal business suit</option><option value="Place the person in a cinematic mountain landscape at golden hour. Keep the person's face and clothing unchanged.">Cinematic mountain background</option><option value="Create a polished professional headshot with soft studio lighting and a neutral background. Keep the face unchanged.">Professional headshot</option><option value="Change the outfit to elegant traditional Nepali formal clothing. Keep the person's face unchanged.">Traditional Nepali outfit</option></select></div>
     <div class="field"><label>YOUR EDITING INSTRUCTION</label><textarea id="editPhotoPrompt" placeholder="Example: Change my shirt to a navy blue formal suit and put a modern office background. Keep my face exactly like the original photo."></textarea></div>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:var(--muted);font-size:12px"><input id="editPhotoConsent" type="checkbox" style="margin-top:4px"> I agree to send this photo to the external AI editing service (fal.ai) to create the edited result.</label>
     <button class="btn primary" id="editPhotoRun" onclick="editUploadedPhoto()">Edit My Photo ✨</button>
     <p class="small" id="editPhotoStatus" aria-live="polite">Ready. Upload a photo to begin.</p>
     <p class="small">AI editing is a paid service. The model tries to preserve identity, but exact face preservation is not guaranteed. Uploaded images are sent to fal.ai for processing.</p>
@@ -479,6 +480,7 @@ async function editUploadedPhoto() {
   const button = document.getElementById("editPhotoRun");
   if (!photoEditData) { status.textContent = "Please upload your photo first."; return; }
   if (!prompt) { status.textContent = "Please describe what you want to change."; return; }
+  if (!document.getElementById("editPhotoConsent").checked) { status.textContent = "Please confirm that you agree to send your photo to fal.ai for editing."; return; }
   button.disabled = true;
   button.textContent = "Editing…";
   status.textContent = "Uploading securely and editing your photo. This may take a little while…";
@@ -488,7 +490,7 @@ async function editUploadedPhoto() {
     const response = await fetch(PHOTO_EDITOR_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, image_data: photoEditData })
+      body: JSON.stringify({ prompt: prompt + "\n\nIDENTITY PRESERVATION: Use the uploaded photo as the identity reference. Keep the same person, facial structure, eyes, nose, lips, skin tone, age appearance and hairstyle as close to the original as possible. Do not replace the person or invent a different face. Apply only the requested changes to clothing, background, lighting or style.", image_data: photoEditData })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Photo editor is not ready. Please check the backend setup.");
