@@ -26,10 +26,155 @@
 <section class="section" id="about"><div class="toolbox"><div class="eyebrow">Built by DHAMI</div><h2 style="margin:8px 0">A growing toolkit, made for creators.</h2><p class="sub" style="max-width:700px">DHAMI AI TOOLS is an independent project by Dil Dhami. This first version provides browser-based prompt builders and a CV draft utility. AI model responses, secure accounts and cloud saving are not connected yet.</p><div class="notice">Privacy note: the information entered in these tools is processed in your browser and is not sent to a server by this page.</div></div></section>
 </main><footer class="wrap footer"><span>© 2026 DHAMI AI TOOLS · Built by Dil Dhami</span><span>Version 1.0 · Browser-based utilities</span></footer>
 <script>
-function val(id){return document.getElementById(id).value.trim()}
-function makeImage(){const s=val('imgSubject');if(!s){alert('Please enter a subject or idea.');return}document.getElementById('imgOut').textContent='Create '+s+'. Style: '+val('imgStyle')+'. Composition: clear focal subject, balanced framing, realistic materials and natural details, refined lighting, rich but believable colours, professional visual quality. Aspect ratio '+val('imgRatio')+'. Avoid distorted anatomy, extra fingers, unwanted text, logos, watermarks and visual artifacts.'}
-function makeVideo(){const s=val('vidScene');if(!s){alert('Please describe your scene.');return}document.getElementById('vidOut').textContent='Create a '+val('vidDuration')+' cinematic video: '+s+'. Camera: '+val('vidCamera')+'. Keep subject identity and environment consistent throughout. Use natural movement, believable physics, detailed lighting, smooth transitions and a coherent composition. No flicker, warping, sudden scene changes, subtitles, logos or watermarks.'}
-async function copyText(id){const t=document.getElementById(id).textContent;if(!t||t.startsWith('Your ')){alert('Generate the content first.');return}try{await navigator.clipboard.writeText(t);const st=document.getElementById(id.replace('Out','Status'));if(st)st.textContent='Copied ✓'}catch(e){alert('Select and copy the text manually.')}}
-function makeCV(){const n=val('cvName'),t=val('cvTitle'),c=val('cvContact'),s=val('cvSummary'),w=val('cvWork'),k=val('cvSkills');if(!n){alert('Please enter your name.');return}document.getElementById('cvOut').textContent=n.toUpperCase()+'\n'+t+'\n'+c+'\n\nPROFILE\n'+s+'\n\nWORK EXPERIENCE\n'+w+'\n\nSKILLS\n'+k}
-function printCV(){makeCV();const content=document.getElementById('cvOut').textContent;if(content.startsWith('Your CV'))return;const win=window.open('','_blank');if(!win){alert('Allow pop-ups to print your CV.');return}win.document.write('<html><head><title>CV Draft</title><style>body{font:14px Arial,sans-serif;max-width:760px;margin:50px auto;white-space:pre-wrap;line-height:1.65;color:#172033}</style></head><body></body></html>');win.document.body.textContent=content;win.document.close();win.print()}
-</script></body></html>
+function val(id)const API_URL = "https://dhami-ai-api.dhamidil007.workers.dev";
+
+function val(id) {
+  return document.getElementById(id).value.trim();
+}
+
+async function askGemini(prompt, outputId, statusId) {
+  const output = document.getElementById(outputId);
+  const status = document.getElementById(statusId);
+
+  output.textContent = "Gemini AI is generating...";
+  if (status) status.textContent = "Connecting to Gemini AI...";
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gemini request failed");
+    }
+
+    if (!data.reply) {
+      throw new Error("Gemini returned an empty response");
+    }
+
+    output.textContent = data.reply;
+    if (status) status.textContent = "Generated successfully ✓";
+
+  } catch (error) {
+    output.textContent = "Error: " + error.message;
+    if (status) status.textContent = "Generation failed";
+  }
+}
+
+function makeImage() {
+  const subject = val("imgSubject");
+
+  if (!subject) {
+    alert("Please enter a subject or idea.");
+    return;
+  }
+
+  const prompt = `You are a professional AI image prompt engineer.
+Create a highly detailed, professional image generation prompt.
+
+Subject: ${subject}
+Style: ${val("imgStyle")}
+Aspect ratio: ${val("imgRatio")}
+
+Include composition, camera angle, lighting, environment, textures,
+colour grading and realistic details. Make the prompt visually powerful.
+Avoid distorted anatomy, extra fingers, unwanted text, logos and watermarks.
+
+Return only the final image generation prompt.`;
+
+  askGemini(prompt, "imgOut", "imgStatus");
+}
+
+function makeVideo() {
+  const scene = val("vidScene");
+
+  if (!scene) {
+    alert("Please describe your scene.");
+    return;
+  }
+
+  const prompt = `You are an expert cinematic AI video prompt engineer.
+Create a professional, detailed video generation prompt.
+
+Scene: ${scene}
+Duration: ${val("vidDuration")}
+Camera movement: ${val("vidCamera")}
+
+Include cinematic direction, subject movement, environment,
+lighting, camera motion, visual continuity and realistic physics.
+Keep characters and surroundings consistent.
+Avoid flicker, warping, unwanted text, logos and watermarks.
+
+Return only the final video generation prompt.`;
+
+  askGemini(prompt, "vidOut", "vidStatus");
+}
+
+async function copyText(id) {
+  const t = document.getElementById(id).textContent;
+
+  if (!t || t.startsWith("Your ")) {
+    alert("Generate the content first.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(t);
+    const st = document.getElementById(id.replace("Out", "Status"));
+    if (st) st.textContent = "Copied ✓";
+  } catch (e) {
+    alert("Select and copy the text manually.");
+  }
+}
+
+function makeCV() {
+  const n = val("cvName");
+  const t = val("cvTitle");
+  const c = val("cvContact");
+  const s = val("cvSummary");
+  const w = val("cvWork");
+  const k = val("cvSkills");
+
+  if (!n) {
+    alert("Please enter your name.");
+    return;
+  }
+
+  document.getElementById("cvOut").textContent =
+    n.toUpperCase() + "\n" +
+    t + "\n" +
+    c + "\n\n" +
+    "PROFILE\n" + s + "\n\n" +
+    "WORK EXPERIENCE\n" + w + "\n\n" +
+    "SKILLS\n" + k;
+}
+
+function printCV() {
+  makeCV();
+
+  const content = document.getElementById("cvOut").textContent;
+
+  if (content.startsWith("Your CV")) return;
+
+  const win = window.open("", "_blank");
+
+  if (!win) {
+    alert("Allow pop-ups to print your CV.");
+    return;
+  }
+
+  win.document.write(
+    '<html><head><title>CV Draft</title>' +
+    '<style>body{font:14px Arial,sans-serif;max-width:760px;' +
+    'margin:50px auto;white-space:pre-wrap;line-height:1.65;' +
+    'color:#172033}</style></head><body></body></html>'
+  );
+
+  win.document.body.textContent = content;
+  win.document.close();
+  win.print();
+}</script></body></html>
